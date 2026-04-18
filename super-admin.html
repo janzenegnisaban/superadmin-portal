@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin — KaliArena</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="loading-overlay" id="loading-overlay"><div class="spinner"></div></div>
+
+  <!-- Role Update Dialog -->
+  <div class="dialog-overlay hidden" id="role-dialog">
+    <div class="dialog">
+      <div class="dialog-title">Update User Roles</div>
+      <div class="dialog-description" id="role-dialog-user"></div>
+      <input type="hidden" id="role-user-id">
+      <div class="form-group" style="margin-bottom:1.25rem;">
+        <label class="form-label">Assign Roles</label>
+        <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem;">
+          <label style="display:flex;align-items:center;gap:.625rem;font-size:.875rem;">
+            <input type="checkbox" id="role-coach"       value="coach"       style="width:1rem;height:1rem;accent-color:var(--primary);"> Coach
+          </label>
+          <label style="display:flex;align-items:center;gap:.625rem;font-size:.875rem;">
+            <input type="checkbox" id="role-admin"       value="admin"       style="width:1rem;height:1rem;accent-color:var(--primary);"> Admin
+          </label>
+          <label style="display:flex;align-items:center;gap:.625rem;font-size:.875rem;">
+            <input type="checkbox" id="role-organizer"   value="organizer"   style="width:1rem;height:1rem;accent-color:var(--primary);"> Organizer
+          </label>
+          <label style="display:flex;align-items:center;gap:.625rem;font-size:.875rem;">
+            <input type="checkbox" id="role-super-admin" value="super-admin" style="width:1rem;height:1rem;accent-color:var(--primary);"> Super Admin
+          </label>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn btn-secondary" onclick="closeDialog('role-dialog')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveRoles()"><i data-lucide="save"></i> Save Roles</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><span class="sidebar-logo-text">KaliArena</span></div>
+      <div class="sidebar-badge-area" id="sidebar-badge"></div>
+      <nav class="sidebar-nav" id="sidebar-nav"></nav>
+    </aside>
+
+    <div class="main-content">
+      <header class="portal-header">
+        <div class="header-left"><div class="header-title">Super Admin</div></div>
+        <div class="header-right">
+          <span class="header-user-name" id="header-user-name"></span>
+          <div class="header-avatar" id="header-avatar">?</div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-wrap">
+          <div class="page-header">
+            <div class="page-header-text">
+              <h1 class="page-title">Super Admin Panel</h1>
+              <p class="page-subtitle">Highest-level system management — role assignment and system-wide controls.</p>
+            </div>
+          </div>
+
+          <!-- System Overview -->
+          <div class="stats-grid" id="system-stats" style="margin-bottom:1.5rem;"></div>
+
+          <!-- Invite Tokens Info -->
+          <div class="card" style="margin-bottom:1.5rem;">
+            <div class="card-header">
+              <div class="card-title"><i data-lucide="key"></i> Invite Tokens</div>
+              <div class="card-description">These tokens are set in your Next.js .env.local and in each portal's js/config.js</div>
+            </div>
+            <div class="card-content">
+              <div class="alert alert-warning">
+                <i data-lucide="alert-triangle" style="width:1rem;height:1rem;flex-shrink:0;"></i>
+                Tokens are configured in <code style="font-family:monospace;background:var(--muted);padding:.1rem .35rem;border-radius:.25rem;">js/config.js</code> in each portal folder.
+                Never expose the SUPABASE_SERVICE_ROLE_KEY in client-side code.
+              </div>
+              <div style="display:grid;gap:.5rem;margin-top:1rem;">
+                <div class="flex justify-between items-center p-3" style="background:var(--muted);border-radius:.625rem;">
+                  <span class="text-sm font-medium">Admin Token</span>
+                  <code class="text-xs" style="background:var(--card);padding:.25rem .5rem;border-radius:.375rem;border:1px solid var(--border);">INVITE_TOKENS.admin</code>
+                </div>
+                <div class="flex justify-between items-center p-3" style="background:var(--muted);border-radius:.625rem;">
+                  <span class="text-sm font-medium">Super Admin Token</span>
+                  <code class="text-xs" style="background:var(--card);padding:.25rem .5rem;border-radius:.375rem;border:1px solid var(--border);">INVITE_TOKENS['super-admin']</code>
+                </div>
+                <div class="flex justify-between items-center p-3" style="background:var(--muted);border-radius:.625rem;">
+                  <span class="text-sm font-medium">Organizer Token</span>
+                  <code class="text-xs" style="background:var(--card);padding:.25rem .5rem;border-radius:.375rem;border:1px solid var(--border);">INVITE_TOKENS.organizer</code>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Role Management -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><i data-lucide="shield-check"></i> User Role Management</div>
+              <div class="card-description">Update roles for any registered user. Changes take effect immediately.</div>
+            </div>
+            <div class="card-content">
+              <div class="table-toolbar" style="padding:0;margin-bottom:.75rem;">
+                <div class="search-input-wrap">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="search" class="form-input search-input" placeholder="Search users…" oninput="filterUsers(this.value)">
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th>User</th><th>Email</th><th>Current Roles</th><th></th></tr></thead>
+                  <tbody id="users-tbody">
+                    <tr><td colspan="4" class="table-empty">Loading…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <nav class="mobile-nav" id="mobile-nav"></nav>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    const PAGE = 'super-admin.html';
+    let allUsers = [];
+
+    async function init() {
+      const ctx = await requireRole();
+      if (!ctx) return;
+      renderNav(PAGE);
+      setHeaderUser(ctx.profile);
+
+      const [profilesRes, teamsRes, playersRes, eventsRes] = await Promise.all([
+        window.db.from('profiles').select('id', { count: 'exact', head: true }),
+        window.db.from('teams').select('id', { count: 'exact', head: true }),
+        window.db.from('players').select('id', { count: 'exact', head: true }),
+        window.db.from('competitions').select('id', { count: 'exact', head: true }),
+      ]);
+
+      document.getElementById('system-stats').innerHTML = `
+        <div class="stat-card"><div class="stat-icon tile-primary"><i data-lucide="users"></i></div><div class="stat-label">Total Users</div><div class="stat-value">${profilesRes.count ?? '—'}</div></div>
+        <div class="stat-card"><div class="stat-icon tile-blue"><i data-lucide="shield"></i></div><div class="stat-label">Teams</div><div class="stat-value">${teamsRes.count ?? '—'}</div></div>
+        <div class="stat-card"><div class="stat-icon tile-emerald"><i data-lucide="swords"></i></div><div class="stat-label">Players</div><div class="stat-value">${playersRes.count ?? '—'}</div></div>
+        <div class="stat-card"><div class="stat-icon tile-amber"><i data-lucide="calendar-days"></i></div><div class="stat-label">Events</div><div class="stat-value">${eventsRes.count ?? '—'}</div></div>
+      `;
+
+      const { data } = await window.db
+        .from('profiles')
+        .select('id, first_name, last_name, email, roles, role, created_at')
+        .order('created_at', { ascending: false });
+
+      allUsers = data || [];
+      renderUsers(allUsers);
+      showApp();
+      refreshIcons();
+    }
+
+    function renderUsers(users) {
+      if (users.length === 0) {
+        document.getElementById('users-tbody').innerHTML = `<tr><td colspan="4" class="table-empty">No users found.</td></tr>`;
+        return;
+      }
+      document.getElementById('users-tbody').innerHTML = users.map(u => {
+        const roles = u.roles?.length ? u.roles : [u.role].filter(Boolean);
+        const name  = u.first_name ? `${u.first_name} ${u.last_name || ''}`.trim() : '(no name)';
+        return `
+          <tr>
+            <td><div class="flex items-center gap-2"><div class="avatar avatar-sm">${getInitials(name)}</div><span class="font-medium">${escHtml(name)}</span></div></td>
+            <td class="text-sm text-muted">${escHtml(u.email || '—')}</td>
+            <td><div class="flex gap-1 flex-wrap">${roles.map(r => statusBadge(r)).join('')}</div></td>
+            <td>
+              <button class="btn btn-secondary btn-sm" onclick="openRoleDialog('${u.id}', '${escHtml(name)}', ${JSON.stringify(roles)})">
+                <i data-lucide="pencil"></i> Edit roles
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    function filterUsers(q) {
+      const l = q.toLowerCase();
+      renderUsers(allUsers.filter(u => {
+        const name = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
+        return name.includes(l) || (u.email || '').toLowerCase().includes(l);
+      }));
+    }
+
+    function openRoleDialog(userId, name, currentRoles) {
+      document.getElementById('role-user-id').value = userId;
+      document.getElementById('role-dialog-user').textContent = `Editing roles for: ${name}`;
+      ['coach','admin','organizer','super-admin'].forEach(r => {
+        const el = document.getElementById('role-' + r);
+        if (el) el.checked = currentRoles.includes(r);
+      });
+      openDialog('role-dialog');
+    }
+
+    async function saveRoles() {
+      const userId = document.getElementById('role-user-id').value;
+      const roles  = ['coach','admin','organizer','super-admin'].filter(r => document.getElementById('role-' + r)?.checked);
+
+      if (roles.length === 0) { showToast('User must have at least one role.', 'error'); return; }
+
+      const { error } = await window.db.from('profiles')
+        .update({ roles, role: roles[0] })
+        .eq('id', userId);
+
+      if (error) { showToast('Failed to update roles: ' + error.message, 'error'); return; }
+
+      // Update local state
+      const u = allUsers.find(x => x.id === userId);
+      if (u) { u.roles = roles; u.role = roles[0]; }
+
+      showToast('Roles updated successfully.', 'success');
+      closeDialog('role-dialog');
+      renderUsers(allUsers);
+    }
+
+    init();
+  </script>
+</body>
+</html>
