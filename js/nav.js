@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { label: 'Notifications', page: 'notifications.html', icon: 'bell' },
   { label: 'Teams & Players',page: 'teams.html',        icon: 'users-2' },
   { label: 'Events',        page: 'events.html',        icon: 'calendar-days' },
+  { label: 'Brackets',      page: 'brackets.html',      icon: 'git-branch' },
   { label: 'Rankings',      page: 'rankings.html',      icon: 'trophy' },
   { label: 'Super Admin',   page: 'super-admin.html',   icon: 'crown' },
 ];
@@ -16,6 +17,7 @@ const MOBILE_NAV = [
   { label: 'Accounts', page: 'users.html',       icon: 'users' },
   { label: 'Notify',   page: 'notifications.html',icon: 'bell' },
   { label: 'Events',   page: 'events.html',      icon: 'calendar-days' },
+  { label: 'Brackets', page: 'brackets.html',    icon: 'git-branch' },
   { label: 'SA',       page: 'super-admin.html', icon: 'crown' },
 ];
 
@@ -31,7 +33,7 @@ function renderNav(currentPage) {
         <i data-lucide="${n.icon}"></i>${escHtml(n.label)}
       </a>
     `).join('') +
-    `<button onclick="signOut()" class="sidebar-nav-link" style="margin-top:.5rem;">
+    `<button onclick="showSignOutModal()" class="sidebar-nav-link" style="margin-top:.5rem;">
       <i data-lucide="log-out"></i>Sign out
     </button>`;
   }
